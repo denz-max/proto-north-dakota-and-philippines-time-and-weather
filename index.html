@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>North Dakota and Philippines: Time and Weather</title>
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(160deg,#0f2027,#203a43,#2c5364);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;box-sizing:border-box}
+h1{font-size:22px;font-weight:600;margin:0;opacity:.9}
+.wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+.card{background:rgba(255,255,255,.1);border-radius:18px;padding:24px 28px;width:min(360px,90vw);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.place{font-size:24px;font-weight:700}.tz{opacity:.7;font-size:13px;margin-bottom:12px}
+.time{font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.date{opacity:.8;margin-bottom:16px}
+.wx{display:grid;grid-template-columns:1fr 1fr;gap:8px}.item{background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px}
+.item b{display:block;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+.cond{font-size:18px;margin-bottom:10px}.foot{font-size:12px;opacity:.6}
+</style></head><body>
+<h1>North Dakota and Philippines: Time and Weather</h1>
+<div class="wrap" id="wrap"></div>
+<div class="foot">Weather from Open-Meteo, refreshes every 10 minutes</div>
+<script>
+const places=[
+ {id:"nd",name:"Fargo, North Dakota",tz:"America/Chicago",lat:46.8772,lon:-96.7898,f:true},
+ {id:"ph",name:"Manila, Philippines",tz:"Asia/Manila",lat:14.5995,lon:120.9842,f:false}];
+const codes={0:"☀️ Clear",1:"🌤 Mostly clear",2:"⛅ Partly cloudy",3:"☁️ Overcast",45:"🌫 Fog",48:"🌫 Rime fog",51:"🌦 Light drizzle",53:"🌦 Drizzle",55:"🌦 Heavy drizzle",56:"🌧 Freezing drizzle",57:"🌧 Freezing drizzle",61:"🌧 Light rain",63:"🌧 Rain",65:"🌧 Heavy rain",66:"🌧 Freezing rain",67:"🌧 Freezing rain",71:"🌨 Light snow",73:"🌨 Snow",75:"❄️ Heavy snow",77:"🌨 Snow grains",80:"🌦 Rain showers",81:"🌦 Rain showers",82:"⛈ Violent showers",85:"🌨 Snow showers",86:"🌨 Snow showers",95:"⛈ Thunderstorm",96:"⛈ Thunderstorm, hail",99:"⛈ Thunderstorm, hail"};
+const wrap=document.getElementById("wrap");
+places.forEach(p=>{wrap.insertAdjacentHTML("beforeend",`<div class="card"><div class="place">${p.name}</div><div class="tz">${p.tz}</div>
+<div class="time" id="${p.id}-time">--:--:--</div><div class="date" id="${p.id}-date"></div>
+<div class="cond" id="${p.id}-cond">Loading weather…</div>
+<div class="wx"><div class="item"><b>Temperature</b><span id="${p.id}-temp">–</span></div><div class="item"><b>Feels like</b><span id="${p.id}-feel">–</span></div>
+<div class="item"><b>Humidity</b><span id="${p.id}-hum">–</span></div><div class="item"><b>Wind</b><span id="${p.id}-wind">–</span></div></div></div>`)});
+function tick(){const n=new Date();places.forEach(p=>{
+ document.getElementById(p.id+"-time").textContent=n.toLocaleTimeString("en-US",{timeZone:p.tz,hour:"numeric",minute:"2-digit",second:"2-digit"});
+ document.getElementById(p.id+"-date").textContent=n.toLocaleDateString("en-US",{timeZone:p.tz,weekday:"long",month:"short",day:"numeric",year:"numeric",timeZoneName:"short"});})}
+tick();setInterval(tick,1000);
+async function weather(){for(const p of places){try{
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&timezone=${encodeURIComponent(p.tz)}`+(p.f?"&temperature_unit=fahrenheit&wind_speed_unit=mph":"");
+ const c=(await (await fetch(u)).json()).current;const t=p.f?"°F":"°C",w=p.f?" mph":" km/h";
+ document.getElementById(p.id+"-cond").textContent=codes[c.weather_code]||("Code "+c.weather_code);
+ document.getElementById(p.id+"-temp").textContent=Math.round(c.temperature_2m)+t;
+ document.getElementById(p.id+"-feel").textContent=Math.round(c.apparent_temperature)+t;
+ document.getElementById(p.id+"-hum").textContent=c.relative_humidity_2m+"%";
+ document.getElementById(p.id+"-wind").textContent=Math.round(c.wind_speed_10m)+w;
+}catch(e){document.getElementById(p.id+"-cond").textContent="Weather unavailable"}}}
+weather();setInterval(weather,600000);
+</script></body></html>
